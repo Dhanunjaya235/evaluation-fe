@@ -13,7 +13,7 @@ const api = axios.create({
 export const evaluateAudio = async (file: File): Promise<EvaluationResponse> => {
     const audioBlob = await extractAndCompressAudio(file);
     const formData = new FormData();
-    formData.append('file', audioBlob, 'audio.wav');
+    formData.append('file', audioBlob, `${file.name.split('.')[0]}.wav`);
     formData.append('language_code', 'eng');
     formData.append('diarize', 'true');
     formData.append('tag_audio_events', 'true');

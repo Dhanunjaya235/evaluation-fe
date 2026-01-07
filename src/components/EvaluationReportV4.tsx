@@ -26,6 +26,7 @@ import {
 interface EvaluationReportProps {
     report: EvaluationReportType;
     transcription?: string;
+    filename?: string;
 }
 
 // --- Icons & Colors for 8 Criteria ---
@@ -283,7 +284,7 @@ const DoughnutChart: React.FC<{ report: EvaluationReportType }> = ({ report }) =
 };
 
 
-export const EvaluationReportV4: React.FC<EvaluationReportProps> = ({ report }) => {
+export const EvaluationReportV4: React.FC<EvaluationReportProps> = ({ report, filename }) => {
     const [activeTab, setActiveTab] = useState<'overview' | 'scores' | 'analysis' | 'action-plan'>('overview');
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
     const printRef = useRef<HTMLDivElement>(null);
@@ -368,7 +369,7 @@ export const EvaluationReportV4: React.FC<EvaluationReportProps> = ({ report }) 
                 heightLeft -= pdfHeight;
             }
 
-            pdf.save(`Evaluation_Report_${report.overall_score}.pdf`);
+            pdf.save(`Evaluation_Report_${filename || report.overall_score}.pdf`);
         } catch (error) {
             console.error('Error generating PDF:', error);
             alert('Failed to generate PDF. Please try again.');

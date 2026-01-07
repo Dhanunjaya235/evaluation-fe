@@ -1,9 +1,6 @@
 import { useState, useRef } from 'react';
 import { UploadCloud, FileAudio, AlertCircle, Loader2, ArrowLeft } from 'lucide-react'; // Added ArrowLeft
 import { evaluateAudio } from '../services/api';
-// import { EvaluationReport } from '../components/EvaluationReport'; // Original
-// import { EvaluationReportV2 } from '../components/EvaluationReportV2'; // V2
-// import { EvaluationReportV3 } from '../components/EvaluationReportV3'; // V3
 import { EvaluationReportV4 } from '../components/EvaluationReportV4'; // V4
 import type { EvaluationResponse } from '../types/evaluation';
 
@@ -42,7 +39,7 @@ export default function UploadScreen() {
     const validateAndSetFile = (selectedFile: File) => {
         const validTypes = ['audio/mpeg', 'video/mp4', 'audio/mp3'];
         const isExtensionValid = /\.(mp3|mp4)$/i.test(selectedFile.name);
-
+        console.log(selectedFile, "selectedFile")
         if (validTypes.includes(selectedFile.type) || isExtensionValid) {
             setFile(selectedFile);
             setStatus('idle');
@@ -95,6 +92,7 @@ export default function UploadScreen() {
                 <EvaluationReportV4
                     report={evaluationResponse.report}
                     transcription={evaluationResponse.transcription}
+                    filename={file?.name?.split('.')[0] || ''}
                 />
             </div>
         );
