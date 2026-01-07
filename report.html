@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Evaluation Report</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #ff006e;
+            --accent: #8338ec;
+            --success: #3a86ff;
+            --warning: #fb5607;
+            --dark-bg: #0a0e27;
+            --card-bg: #16213e;
+            --text-light: #e0e0e0;
+            --text-muted: #9ca3af;
+            --border-color: #2d3561;
+            --gradient-1: linear-gradient(135deg, #00d4ff 0%, #8338ec 100%);
+            --gradient-2: linear-gradient(135deg, #ff006e 0%, #fb5607 100%);
+            --gradient-3: linear-gradient(135deg, #3a86ff 0%, #00d4ff 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #16213e 50%, #1a2844 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(19, 42, 74, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: transparent;
+            border: 2px solid var(--border-color);
+            color: var(--text-light);
+            cursor: pointer;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            background: var(--gradient-1);
+            border-color: transparent;
+            color: #000;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(22, 33, 62, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-1);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 212, 255, 0.1);
+        }
+
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .score-card {
+            text-align: center;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .score-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .score-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .full-chart {
+            position: relative;
+            height: 400px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: rgba(51, 56, 107, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .strength-list, .improvement-list, .action-list {
+            list-style: none;
+        }
+
+        .strength-list li, .improvement-list li, .action-list li {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: rgba(51, 56, 107, 0.5);
+            border-radius: 8px;
+            border-left: 4px solid var(--success);
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .improvement-list li {
+            border-left-color: var(--warning);
+        }
+
+        .action-list li {
+            border-left-color: var(--accent);
+        }
+
+        .strength-list li::before, .improvement-list li::before, .action-list li::before {
+            content: '';
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .strength-list li::before {
+            background: var(--success);
+            color: white;
+        }
+
+        .improvement-list li::before {
+            background: var(--warning);
+            color: white;
+        }
+
+        .action-list li::before {
+            background: var(--accent);
+            color: white;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(51, 56, 107, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-1);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .metric-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 30px;
+            background: var(--gradient-1);
+            border-radius: 2px;
+        }
+
+        .summary-box {
+            background: rgba(22, 33, 62, 0.7);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .summary-box p {
+            line-height: 1.8;
+            color: var(--text-light);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .radial-progress {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+        }
+
+        .radial-progress svg {
+            width: 100%;
+            height: 100%;;
+            transform: rotate(-90deg);
+        }
+
+        .radial-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .radial-text .value {
+            font-size: 2rem;
+            font-weight: bold;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .radial-text .label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .action-item-detail {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(51, 56, 107, 0.3);
+            border-radius: 10px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .action-item-detail h4 {
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .action-detail-text {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .action-detail-label {
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                justify-content: flex-start;
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 Video Evaluation Report</h1>
+            <p>Topic: HTTPS & Transport Layer Security | Evaluation ID: e9d1e011-946c-4b29-b569-e24ff2c92ed8</p>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="switchTab('scores')">Detailed Scores</button>
+            <button class="tab-btn" onclick="switchTab('analysis')">Analysis</button>
+            <button class="tab-btn" onclick="switchTab('action-plan')">Action Plan</button>
+        </div>
+
+        <!-- TAB 1: Overview -->
+        <div id="overview" class="tab-content active">
+            <!-- Overall Score Card -->
+            <div class="grid">
+                <div class="card score-card" style="grid-column: 1 / -1;">
+                    <div class="score-circle" style="background: var(--gradient-1); color: #000;">80</div>
+                    <h3>Overall Performance Score</h3>
+                    <p>Excellent technical presentation with room for improvement in delivery fluency</p>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="section-title">Quick Stats</div>
+            <div class="grid">
+                <div class="card">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Highest Score</div>
+                            <div class="stat-value">90</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">Vocabulary</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Lowest Score</div>
+                            <div class="stat-value">70</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">Fluency</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Avg Score</div>
+                            <div class="stat-value">80</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">All Categories</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Categories</div>
+                            <div class="stat-value">5</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">Evaluated</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="section-title" style="margin-top: 30px;">Summary</div>
+            <div class="summary-box">
+                <p>The speaker demonstrates a good understanding of HTTPS and its underlying protocols, but there are areas for improvement in terms of fluency, grammar, and pronunciation. The presentation is well-structured with clear explanations of complex technical concepts, making it accessible to the audience.</p>
+            </div>
+
+            <!-- Radar Chart -->
+            <div class="section-title" style="margin-top: 30px;">Performance Overview</div>
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="full-chart">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Detailed Scores -->
+        <div id="scores" class="tab-content">
+            <div class="grid">
+                <!-- Fluency -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px;">🎤 Fluency</h3>
+                    <div class="score-circle" style="background: linear-gradient(135deg, #ff9500, #ff006e); color: #fff; margin-bottom: 15px;">70</div>
+                    <div class="metric-label">
+                        <span>Score</span>
+                        <span style="color: var(--primary);">70/100</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 70%"></div>
+                    </div>
+                    <p style="margin-top: 15px; font-size: 0.9rem; line-height: 1.6;">The speaker exhibits some hesitations and filler words, such as 'so' and 'now', which disrupt the flow of speech. However, the overall pace is moderate and easy to follow.</p>
+                </div>
+
+                <!-- Grammar -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px;">✍️ Grammar</h3>
+                    <div class="score-circle" style="background: linear-gradient(135deg, #3a86ff, #00d4ff); color: #fff; margin-bottom: 15px;">80</div>
+                    <div class="metric-label">
+                        <span>Score</span>
+                        <span style="color: var(--primary);">80/100</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 80%"></div>
+                    </div>
+                    <p style="margin-top: 15px; font-size: 0.9rem; line-height: 1.6;">Generally uses correct sentence structures, but there are some errors in subject-verb agreement and tense consistency.</p>
+                </div>
+
+                <!-- Pronunciation -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px;">🔊 Pronunciation</h3>
+                    <div class="score-circle" style="background: linear-gradient(135deg, #ff006e, #fb5607); color: #fff; margin-bottom: 15px;">75</div>
+                    <div class="metric-label">
+                        <span>Score</span>
+                        <span style="color: var(--primary);">75/100</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 75%"></div>
+                    </div>
+                    <p style="margin-top: 15px; font-size: 0.9rem; line-height: 1.6;">Generally clear, but there are some issues with word stress, intonation, and individual sounds.</p>
+                </div>
+
+                <!-- Vocabulary -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px;">📚 Vocabulary</h3>
+                    <div class="score-circle" style="background: linear-gradient(135deg, #8338ec, #00d4ff); color: #fff; margin-bottom: 15px;">90</div>
+                    <div class="metric-label">
+                        <span>Score</span>
+                        <span style="color: var(--primary);">90/100</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 90%"></div>
+                    </div>
+                    <p style="margin-top: 15px; font-size: 0.9rem; line-height: 1.6;">Wide range of technical vocabulary related to HTTPS and TLS, demonstrating strong understanding of the subject.</p>
+                </div>
+
+                <!-- Structure -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px;">🏗️ Structure</h3>
+                    <div class="score-circle" style="background: linear-gradient(135deg, #fb5607, #3a86ff); color: #fff; margin-bottom: 15px;">85</div>
+                    <div class="metric-label">
+                        <span>Score</span>
+                        <span style="color: var(--primary);">85/100</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 85%"></div>
+                    </div>
+                    <p style="margin-top: 15px; font-size: 0.9rem; line-height: 1.6;">Well-organized with clear introduction, body, and conclusion. Use of transitional phrases helps maintain logical flow.</p>
+                </div>
+            </div>
+
+            <!-- Comparative Bar Chart -->
+            <div class="section-title" style="margin-top: 30px;">Score Comparison</div>
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="full-chart">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Analysis -->
+        <div id="analysis" class="tab-content">
+            <div class="grid">
+                <!-- Strengths -->
+                <div class="card">
+                    <h3 style="margin-bottom: 20px; color: var(--success);">✅ Strengths</h3>
+                    <ul class="strength-list">
+                        <li>Clear explanation of technical concepts</li>
+                        <li>Good organization of ideas</li>
+                        <li>Use of relevant technical vocabulary</li>
+                    </ul>
+                </div>
+
+                <!-- Areas for Improvement -->
+                <div class="card">
+                    <h3 style="margin-bottom: 20px; color: var(--warning);">⚠️ Areas for Improvement</h3>
+                    <ul class="improvement-list">
+                        <li>Reducing filler words and hesitations</li>
+                        <li>Improving sentence structure and grammar</li>
+                        <li>Enhancing pronunciation clarity</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Doughnut Chart -->
+            <div class="section-title" style="margin-top: 30px;">Performance Distribution</div>
+            <div class="grid">
+                <div class="card">
+                    <div class="full-chart">
+                        <canvas id="doughnutChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom: 20px;">Performance Breakdown</h3>
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span>Exceptional (90-100)</span>
+                                <span style="color: var(--primary);">1 Category</span>
+                            </div>
+                            <div class="progress-bar" style="height: 6px;">
+                                <div class="progress-fill" style="width: 20%; background: #00ff00;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span>Strong (80-89)</span>
+                                <span style="color: var(--primary);">2 Categories</span>
+                            </div>
+                            <div class="progress-bar" style="height: 6px;">
+                                <div class="progress-fill" style="width: 40%; background: #00d4ff;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span>Good (70-79)</span>
+                                <span style="color: var(--primary);">2 Categories</span>
+                            </div>
+                            <div class="progress-bar" style="height: 6px;">
+                                <div class="progress-fill" style="width: 40%; background: #fb5607;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: Action Plan -->
+        <div id="action-plan" class="tab-content">
+            <div class="section-title">7-Step Action Plan for Improvement</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px;">
+                <div class="action-item-detail">
+                    <h4>📝 Step 1: Practice Speaking</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To reduce filler words and hesitations</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Set aside 10-15 minutes daily to practice speaking on various topics, including technical subjects like HTTPS</div>
+                </div>
+
+                <div class="action-item-detail">
+                    <h4>📖 Step 2: Review Grammar Rules</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To improve sentence structure and grammar</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Use online resources or grammar books to review subject-verb agreement and tense consistency</div>
+                </div>
+
+                <div class="action-item-detail">
+                    <h4>🎧 Step 3: Listen & Mimic</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To enhance pronunciation clarity</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Listen to podcasts, TED talks, or online lectures and mimic the speakers' pronunciation and intonation</div>
+                </div>
+
+                <div class="action-item-detail">
+                    <h4>🎨 Step 4: Use Visual Aids</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To engage audience and illustrate complex concepts</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Prepare diagrams, flowcharts, or slides to help explain technical concepts like the TLS handshake</div>
+                </div>
+
+                <div class="action-item-detail">
+                    <h4>👥 Step 5: Join Study Groups</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To practice speaking and receive feedback from others</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Look for online communities or local groups focused on technical topics and participate in discussions</div>
+                </div>
+
+                <div class="action-item-detail">
+                    <h4>📚 Step 6: Read Aloud</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To improve fluency and pronunciation</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Choose technical articles or books and read them aloud to practice pronunciation and intonation</div>
+                </div>
+
+                <div class="action-item-detail">
+                    <h4>🎬 Step 7: Self-Evaluate</h4>
+                    <div class="action-detail-label">Why:</div>
+                    <div class="action-detail-text">To identify areas for improvement and track progress</div>
+                    <div class="action-detail-label" style="margin-top: 10px;">How:</div>
+                    <div class="action-detail-text">Record yourself explaining technical concepts and listen critically, identifying filler words and grammar errors</div>
+                </div>
+            </div>
+
+            <!-- Progress Timeline -->
+            <div class="section-title" style="margin-top: 40px;">Recommended Timeline</div>
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                        <div style="text-align: center; padding: 20px; background: rgba(0, 212, 255, 0.1); border-radius: 10px; border: 1px solid var(--primary);">
+                            <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary); margin-bottom: 10px;">Week 1-2</div>
+                            <div style="color: var(--text-muted);">Steps 1, 2, 3<br>Daily practice foundation</div>
+                        </div>
+                        <div style="text-align: center; padding: 20px; background: rgba(0, 212, 255, 0.1); border-radius: 10px; border: 1px solid var(--primary);">
+                            <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary); margin-bottom: 10px;">Week 3-4</div>
+                            <div style="color: var(--text-muted);">Steps 4, 5<br>Apply learning & feedback</div>
+                        </div>
+                        <div style="text-align: center; padding: 20px; background: rgba(0, 212, 255, 0.1); border-radius: 10px; border: 1px solid var(--primary);">
+                            <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary); margin-bottom: 10px;">Week 5+</div>
+                            <div style="color: var(--text-muted);">Steps 6, 7<br>Consolidate & iterate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Switching Function
+        function switchTab(tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-btn');
+
+            tabs.forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Chart Configuration
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#e0e0e0',
+                        font: { size: 12, weight: '500' }
+                    }
+                }
+            }
+        };
+
+        // Radar Chart
+        const radarCtx = document.getElementById('radarChart');
+        if (radarCtx) {
+            new Chart(radarCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Fluency', 'Grammar', 'Pronunciation', 'Vocabulary', 'Structure'],
+                    datasets: [{
+                        label: 'Performance Score',
+                        data: [70, 80, 75, 90, 85],
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#00d4ff',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        fill: true
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#2d3561' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Bar Chart
+        const barCtx = document.getElementById('barChart');
+        if (barCtx) {
+            new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Fluency', 'Grammar', 'Pronunciation', 'Vocabulary', 'Structure'],
+                    datasets: [{
+                        label: 'Scores',
+                        data: [70, 80, 75, 90, 85],
+                        backgroundColor: [
+                            'rgba(255, 149, 0, 0.7)',
+                            'rgba(58, 134, 255, 0.7)',
+                            'rgba(255, 0, 110, 0.7)',
+                            'rgba(131, 56, 236, 0.7)',
+                            'rgba(251, 86, 7, 0.7)'
+                        ],
+                        borderColor: [
+                            '#ff9500',
+                            '#3a86ff',
+                            '#ff006e',
+                            '#8338ec',
+                            '#fb5607'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#2d3561' }
+                        },
+                        y: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { drawBorder: false, color: '#2d3561' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Doughnut Chart
+        const doughnutCtx = document.getElementById('doughnutChart');
+        if (doughnutCtx) {
+            new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fluency', 'Grammar', 'Pronunciation', 'Vocabulary', 'Structure'],
+                    datasets: [{
+                        data: [70, 80, 75, 90, 85],
+                        backgroundColor: [
+                            '#ff9500',
+                            '#3a86ff',
+                            '#ff006e',
+                            '#8338ec',
+                            '#fb5607'
+                        ],
+                        borderColor: '#16213e',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e0e0e0',
+                                font: { size: 12, weight: '500' },
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
